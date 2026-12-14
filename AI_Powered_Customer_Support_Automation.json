@@ -1,0 +1,351 @@
+{
+  "name": "AI-Powered Customer Support Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "customer-support",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -3408,
+        -464
+      ],
+      "id": "a18edefa-5ed3-43f5-9081-0d51df0e40a7",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d13c4cbc-f1e7-4b3a-bab9-bd135708dd04",
+              "name": "=customer_name",
+              "value": "={{ $json.body.customer_name }}",
+              "type": "string"
+            },
+            {
+              "id": "87bc72ff-d9da-4fc1-9ccc-1a0e0fd9dd7f",
+              "name": "=email",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "4dd1fb76-eecc-4b44-b634-274159926491",
+              "name": "=message",
+              "value": "={{ $json.body.message }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -3184,
+        -464
+      ],
+      "id": "0fb0a1b1-ac1a-48f8-9730-5bf2e3e6c410",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ \n\"Customer Name: \" + $json.customer_name +\n\"\\nCustomer Email: \" + $json.email +\n\"\\nCustomer Message: \" + $json.message\n}}",
+        "options": {
+          "systemMessage": "=You are a professional customer support assistant.\n\nAnalyze the customer's message and perform these tasks:\n\n1. Classify the message into exactly one category:\n   - Complaint\n   - Inquiry\n   - Order Related\n\n2. Determine the customer's sentiment:\n   - Positive\n   - Neutral\n   - Negative\n\n3. Write a polite, empathetic, professional response.\n4. Never invent order information, refunds, replacements, or company policies.\n5. If information is missing, ask the customer for clarification.\n\nReturn your result in this format:\n\nCategory: [category]\nSentiment: [sentiment]\nResponse: [your customer support response]"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -2992,
+        -464
+      ],
+      "id": "2b19c219-a38a-4b1d-8094-fb39b3187f75",
+      "name": "AI Agent",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -3136,
+        -256
+      ],
+      "id": "1a02dcdf-dc40-4d04-8ec3-a02e0b0da9fd",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "eb4048be-ad48-4a0e-a641-ede76007237d",
+              "name": "=customer_name",
+              "value": "={{ $('Edit Fields').item.json.customer_name }}",
+              "type": "string"
+            },
+            {
+              "id": "587e5380-ba76-4637-b0d5-62e3f9b70c7b",
+              "name": "=email",
+              "value": "={{ $('Edit Fields').item.json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "b23e5d83-e04e-4d13-825f-e4657057fa6d",
+              "name": "=customer_message",
+              "value": "={{ $('Edit Fields').item.json.message }}",
+              "type": "string"
+            },
+            {
+              "id": "f92fa8c3-dfdd-4ded-83a8-29863c7c69b6",
+              "name": "=ai_response",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "4b8b2f57-0547-4081-b554-0fc95ce8d2c0",
+              "name": "category",
+              "value": "={{ $('AI Agent').item.json.output.match(/Category:\\s*(.*)/)?.[1]?.trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "c20035b8-2b48-438d-a65e-f6b4acc8e94b",
+              "name": "sentiment",
+              "value": "={{ $('AI Agent').item.json.output.match(/Sentiment:\\s*(.*)/)?.[1]?.trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "084756f7-e4c6-4fad-96c3-62d0dcbbe8eb",
+              "name": "customer_reply",
+              "value": "={{ $('AI Agent').item.json.output.split('Response:')[1]?.trim() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -2624,
+        -464
+      ],
+      "id": "27694a84-47d0-4239-9abd-9b2e858299f6",
+      "name": "Format AI Support Response"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "AI Customer Support Database",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Support_Log",
+          "cachedResultUrl": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "customer_name": "={{ $json.customer_name }}",
+            "email": "={{ $json.email }}",
+            "customer_message": "={{ $json.customer_message }}",
+            "category": "={{ $json.category }}",
+            "sentiment": "={{ $json.sentiment }}",
+            "customer_reply": "={{ $json.customer_reply }}",
+            "created_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_message",
+              "displayName": "customer_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sentiment",
+              "displayName": "sentiment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_reply",
+              "displayName": "customer_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -2400,
+        -464
+      ],
+      "id": "4fcad5c1-b4c4-45f3-983e-23823cac0db5",
+      "name": "Append row in sheet"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Format AI Support Response').item.json.email }}",
+        "subject": "We've received your support request",
+        "message": "={{\n\"<p>\" + $('Format AI Support Response').item.json.customer_reply.replace(/\\n/g, \"<br>\") + \"</p>\"\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -2176,
+        -464
+      ],
+      "id": "547f26ed-bd6a-41f3-972a-298fdc86c7bf",
+      "name": "Send a message"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Format AI Support Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format AI Support Response": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "06c1f892-96fc-4ad6-8fb5-247803d51dfb",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "id": "OgfmWTy8bKieeqnk",
+  "tags": []
+}
