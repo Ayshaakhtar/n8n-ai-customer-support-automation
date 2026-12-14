@@ -22,6 +22,9 @@ Google Sheets (Append Row)
    ↓
 Gmail (Send Reply)
 ```
+## 📸 Workflow Screenshot
+
+![Workflow Overview](Screenshots/workflow-overview.png)
 
 ## ✨ Key Features
 
